@@ -1,0 +1,11 @@
+name = "taploop-hub-worker"
+main = "src/index.ts"
+compatibility_date = "2026-03-24"
+
+[vars]
+DEFAULT_CURRENCY = "USD"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "taploop-shared"
+database_id = "2c57955f-a715-4ed1-8c3b-c753e508ea3f"
