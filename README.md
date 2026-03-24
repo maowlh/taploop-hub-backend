@@ -2,6 +2,31 @@
 
 Dedicated backend for Taploop Hub.
 
+## Current state
+
+As of `2026-03-24`, this repo is the active backend for Taploop Hub and is live as a separate Cloudflare Worker.
+
+Latest shipped Hub capabilities:
+- Hub overview and network summary data
+- channel intelligence seed data and searchable dossier endpoints
+- sponsored placement listings, orders, and deal threads
+- CPA offers, joins, tracking links, promo codes, and conversion records
+- wallet, settlement, dispute, moderation, and audit endpoints
+
+Current production role:
+- source of truth for `/taploop-hub`
+- source of truth for `/deals`
+- source of truth for Hub intelligence, placements, CPA, and Hub-owned trust flows
+- consumed by the shared frontend through the main runtime proxy for authenticated app requests
+
+Live production expectation:
+- public worker endpoint `/v1/hub/overview` returns Hub JSON
+- authenticated app traffic reaches this service through `taploop-app-runtime` and `/api/hub/*`
+
+Operational note:
+- this repo is the write authority for Hub-owned data prefixes
+- the main runtime should proxy to this worker, not reimplement Hub business logic locally
+
 ## Service scope
 
 This worker is the source of truth for:
@@ -16,6 +41,10 @@ This worker is the source of truth for:
 
 - worker name: `taploop-hub-worker`
 - primary API namespace: `/v1/hub/*`
+
+Current integration dependency:
+- the main app runtime must expose `HUB_SERVICE` as a service binding to this worker
+- frontend Hub pages depend on that proxy path for authenticated requests
 
 ## Data ownership
 
@@ -57,6 +86,13 @@ Run the Hub smoke suite against a real local worker:
 npm run test:smoke
 ```
 
+Minimum validation before merging Hub backend work:
+
+```sh
+npm run typecheck
+npm run test:smoke
+```
+
 That script:
 - starts `wrangler dev --local`
 - boots the schema and seed data in local D1
@@ -78,6 +114,19 @@ This initial implementation includes:
 
 - frontend UI: `maowlh/taploop-growth-engine`
 - main app runtime: `maowlh/taploop-cloudflare-backend`
+
+## Production checks
+
+Useful live checks:
+
+```sh
+curl https://taploop-hub-worker.sharifgptxacc.workers.dev/v1/hub/overview
+curl https://taploop-app-runtime.sharifgptxacc.workers.dev/api/hub/overview
+```
+
+Expected result:
+- both endpoints return Hub JSON
+- the runtime endpoint should proxy the same Hub data, not serve the SPA HTML shell
 
 ## Key docs
 
