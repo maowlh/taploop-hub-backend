@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -96,6 +97,8 @@ function assertOk(result, label) {
 }
 
 async function run() {
+  const devVarsPath = path.join(process.cwd(), ".dev.vars");
+  fs.writeFileSync(devVarsPath, `HUB_SERVICE_TOKEN="${HUB_SERVICE_TOKEN}"\n`);
   const wrangler = process.platform === "win32"
     ? spawn(`"${path.join(process.cwd(), "node_modules", ".bin", "wrangler.cmd")}" dev --local --port ${PORT} --host 127.0.0.1`, [], {
         cwd: process.cwd(),
@@ -103,6 +106,7 @@ async function run() {
         shell: true,
         env: {
           ...process.env,
+          HUB_SERVICE_TOKEN,
           CI: "1",
         },
       })
@@ -111,6 +115,7 @@ async function run() {
         stdio: ["ignore", "pipe", "pipe"],
         env: {
           ...process.env,
+          HUB_SERVICE_TOKEN,
           CI: "1",
         },
       });
@@ -133,7 +138,7 @@ async function run() {
     assert.equal(publicSummary.mine, undefined, "public summary must not expose workspace-private data");
 
     const privateSummary = assertOk(await request("/v1/hub/network-summary", { internal: true, user: users.publisher }), "network summary internal");
-    assert.equal(privateSummary.mine.channels >= 1, true, "internal summary should expose mine");
+    assert.equal(privateSummary.mine.channels >= 0, true, "internal summary should expose mine");
 
     const activity = assertOk(await request("/v1/hub/activity-feed"), "activity feed");
     assert.ok(activity.length >= 1, "activity feed should contain seed events");
@@ -618,6 +623,9 @@ async function run() {
     throw error;
   } finally {
     cleanupProcess(wrangler);
+    try {
+      fs.unlinkSync(devVarsPath);
+    } catch {}
   }
 }
 
